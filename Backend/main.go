@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log" 
 	"net/http"
 
 	"github.com/google/gopacket"
@@ -36,9 +37,12 @@ func main() {
 			continue
 		}
 
-		jsonData, _ := json.MarshalIndent(info, "", "  ")
-		fmt.Println(string(jsonData))
-		fmt.Println("--------------------------------------------------")
+		jsonData, err := json.MarshalIndent(info, "", "  ")
+		if err != nil {
+			continue
+		} 
+		//fmt.Println(string(jsonData))
+		// fmt.Println("------------------------------------------------")
 		websocket.Broadcast(jsonData)
 	}
 }
