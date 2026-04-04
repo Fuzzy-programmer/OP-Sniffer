@@ -2,13 +2,15 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include <QStandardItemModel>
 #include <QWebSocket>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QStandardItemModel>
 
 QT_BEGIN_NAMESPACE
-namespace Ui { class MainWindow; }
+namespace Ui {
+class MainWindow;
+}
 QT_END_NAMESPACE
 
 class MainWindow : public QMainWindow
@@ -21,13 +23,12 @@ public:
 
 private:
     Ui::MainWindow *ui;
-
-    QStandardItemModel *model;
     QWebSocket socket;
+    QStandardItemModel *model;
 
 private slots:
     void onMessageReceived(QString message);
     void applyFilter();
+    void onRowClicked(const QModelIndex &index);
 };
-
 #endif // MAINWINDOW_H
