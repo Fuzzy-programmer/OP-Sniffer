@@ -12,6 +12,10 @@ type PacketInfo struct {
 	ACK      bool   `json:"ack"`
 	FIN      bool   `json:"fin"`
 	Timestamp string `json:"timestamp"`
+
+	// DPI
+	Info      string `json:"info"`
+	DNSQuery  string `json:"dns_query"`
 }
 
 

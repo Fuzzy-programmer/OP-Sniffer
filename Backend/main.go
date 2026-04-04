@@ -47,7 +47,8 @@ func main() {
 	}()
 
 	// Start packet capture
-	go capture.StartCapture("wlp1s0", packetChan)
+	iface := "wlp1s0"
+	go capture.StartCapture(iface, packetChan)
 
 	for packet := range packetChan {
 
@@ -93,11 +94,11 @@ func matchesFilter(info *model.PacketInfo, bpf string) bool {
 		part = strings.TrimSpace(part)
 		switch {
 		case part == "tcp":
-			if info.Protocol != "TCP" {
+			if info.Protocol != "TCP" && info.Protocol != "HTTP" {
 				return false
 			}
 		case part == "udp":
-			if info.Protocol != "UDP" {
+			if info.Protocol != "UDP" && info.Protocol != "DNS" {
 				return false
 			}
 		case strings.HasPrefix(part, "port "):

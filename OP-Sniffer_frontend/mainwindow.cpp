@@ -7,13 +7,13 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
 
-    setWindowTitle("Packet Sniffer UI 🔥");
+    setWindowTitle("OP-Sniffer 🔥");
 
     model = new QStandardItemModel(this);
 
     model->setHorizontalHeaderLabels({
         "Time", "Src IP", "Dst IP",
-        "Protocol", "Src Port", "Dst Port", "Length"
+        "Protocol", "Src Port", "Dst Port", "Length", "Info"
     });
 
     ui->tableView->setModel(model);
@@ -28,6 +28,7 @@ MainWindow::MainWindow(QWidget *parent)
     header->setSectionResizeMode(4, QHeaderView::ResizeToContents);
     header->setSectionResizeMode(5, QHeaderView::ResizeToContents);
     header->setSectionResizeMode(6, QHeaderView::ResizeToContents);
+    header->setSectionResizeMode(7, QHeaderView::Stretch); // ✅ Info column
 
     // 🔥 Row selection
     ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -43,6 +44,8 @@ MainWindow::MainWindow(QWidget *parent)
     ui->protocolBox->addItem("All");
     ui->protocolBox->addItem("TCP");
     ui->protocolBox->addItem("UDP");
+    //ui->protocolBox->addItem("DNS");
+    //ui->protocolBox->addItem("HTTP");
 
     connect(ui->applyButton, &QPushButton::clicked,
             this, &MainWindow::applyFilter);
@@ -74,32 +77,54 @@ void MainWindow::onMessageReceived(QString message)
 
     // 🔥 Format time
     QString time = obj["timestamp"].toString();
-    time = time.mid(11, 12);
+    if (time.length() > 11)
+        time = time.mid(11, 12);
 
-    model->setItem(0, 0, new QStandardItem(time));
-    model->setItem(0, 1, new QStandardItem(obj["src_ip"].toString()));
-    model->setItem(0, 2, new QStandardItem(obj["dst_ip"].toString()));
-    model->setItem(0, 3, new QStandardItem(obj["protocol"].toString()));
-    model->setItem(0, 4, new QStandardItem(QString::number(obj["src_port"].toInt())));
-    model->setItem(0, 5, new QStandardItem(QString::number(obj["dst_port"].toInt())));
-    model->setItem(0, 6, new QStandardItem(QString::number(obj["length"].toInt())));
+    // 🔥 Create items
+    QStandardItem *timeItem = new QStandardItem(time);
+    QStandardItem *srcItem = new QStandardItem(obj["src_ip"].toString());
+    QStandardItem *dstItem = new QStandardItem(obj["dst_ip"].toString());
+    QStandardItem *protoItem = new QStandardItem(obj["protocol"].toString());
+    QStandardItem *srcPortItem = new QStandardItem(QString::number(obj["src_port"].toInt()));
+    QStandardItem *dstPortItem = new QStandardItem(QString::number(obj["dst_port"].toInt()));
+    QStandardItem *lenItem = new QStandardItem(QString::number(obj["length"].toInt()));
+    QStandardItem *infoItem = new QStandardItem(obj["info"].toString());
 
-    // 🔥 Store full JSON for details panel
-    model->item(0, 0)->setData(message);
+    // 🔥 Insert items
+    model->setItem(0, 0, timeItem);
+    model->setItem(0, 1, srcItem);
+    model->setItem(0, 2, dstItem);
+    model->setItem(0, 3, protoItem);
+    model->setItem(0, 4, srcPortItem);
+    model->setItem(0, 5, dstPortItem);
+    model->setItem(0, 6, lenItem);
+    model->setItem(0, 7, infoItem);
 
-    // 🔥 Row coloring
+    // 🔥 Store JSON (for details panel)
+    timeItem->setData(message);
+
+    // 🔥 Row coloring (FIXED + improved)
     QString protocol = obj["protocol"].toString();
     QColor color;
 
-    if (protocol == "TCP") color = QColor(30, 30, 80);
-    else if (protocol == "UDP") color = QColor(30, 80, 30);
+    if (protocol == "HTTP") {
+        color = QColor(20, 80, 20);     // deep green
+    } else if (protocol == "DNS") {
+        color = QColor(20, 20, 100);    // deep blue
+    } else if (protocol == "TCP") {
+        color = QColor(100, 80, 20);    // warm amber
+    } else if (protocol == "UDP") {
+        color = QColor(50, 50, 50);     // neutral gray
+    } else {
+        color = QColor(25, 25, 25);     // background
+    }
 
-    for (int col = 0; col < 7; col++) {
+    for (int col = 0; col < 8; col++) { // ✅ FIX (was 7)
         auto item = model->item(0, col);
         if (item) item->setBackground(color);
     }
 
-    // 🔥 Limit rows
+    // 🔥 Limit rows (smooth UI)
     if (model->rowCount() > 1000) {
         model->removeRow(1000);
     }
@@ -134,7 +159,7 @@ void MainWindow::onRowClicked(const QModelIndex &index)
 
     QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
 
-    // Pretty print JSON
+    // 🔥 Pretty print JSON
     QString pretty = doc.toJson(QJsonDocument::Indented);
 
     ui->detailsBox->setText(pretty);
