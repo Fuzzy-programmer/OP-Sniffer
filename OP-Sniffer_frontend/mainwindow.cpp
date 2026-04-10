@@ -126,7 +126,7 @@ void MainWindow::onMessageReceived(QString message)
 
     // 🔥 Limit rows (smooth UI)
     if (model->rowCount() > 1000) {
-        model->removeRow(1000);
+        model->removeRow(model->rowCount() - 1);
     }
 }
 
